@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Smart File Organizer — Offline Dashboard</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --sidebar: #0f172a;
+    --sidebar-hover: #1e293b;
+    --sidebar-active: #2563eb;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --success: #059669;
+    --success-bg: #ecfdf5;
+    --warning: #d97706;
+    --warning-bg: #fffbeb;
+    --danger: #dc2626;
+    --danger-bg: #fef2f2;
+    --info: #0284c7;
+    --info-bg: #f0f9ff;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(15, 23, 42, .06), 0 4px 14px rgba(15, 23, 42, .04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    min-height: 100vh;
+    font-size: 13.5px;
+  }
+
+  /* Sidebar */
+  aside {
+    width: 248px;
+    background: var(--sidebar);
+    color: #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 14px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 8px 18px;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+    margin-bottom: 16px;
+  }
+  .brand-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #3b82f6, #6366f1);
+    display: grid; place-items: center;
+    font-size: 18px; color: #fff; font-weight: 700;
+  }
+  .brand h1 { font-size: 14.5px; color: #fff; letter-spacing: -.01em; }
+  .brand span { font-size: 11px; color: #94a3b8; display: block; margin-top: 1px; }
+  nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  nav button {
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%; border: none; background: transparent;
+    color: #cbd5e1; padding: 10px 12px; border-radius: 9px;
+    cursor: pointer; font-size: 13px; font-weight: 500;
+    text-align: left; transition: all .15s;
+  }
+  nav button:hover { background: var(--sidebar-hover); color: #fff; }
+  nav button.active { background: var(--sidebar-active); color: #fff; box-shadow: 0 4px 12px rgba(37,99,235,.35); }
+  .nav-left { display: flex; align-items: center; gap: 9px; }
+  .badge {
+    font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+    background: rgba(255,255,255,.15); color: #fff;
+  }
+  .badge.warn { background: #f59e0b; color: #0f172a; }
+  .sidebar-footer {
+    margin-top: auto; padding: 12px; border-radius: 10px;
+    background: rgba(255,255,255,.05); font-size: 11.5px; color: #94a3b8;
+  }
+  .dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: #64748b; margin-right: 6px;
+  }
+  .dot.on { background: #10b981; box-shadow: 0 0 8px #10b981; }
+
+  /* Main */
+  main { flex: 1; padding: 24px 28px; overflow-y: auto; max-width: 1380px; }
+  .page-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .page-header h2 { font-size: 21px; font-weight: 700; letter-spacing: -.02em; }
+  .page-header p { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .tab { display: none; animation: fade .18s ease; }
+  .tab.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-size: 13.5px; font-weight: 700; margin-bottom: 12px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+  @media (max-width: 1020px) { .grid-2, .grid-4, .grid-5 { grid-template-columns: 1fr; } }
+
+  /* Inputs & Buttons */
+  input[type="text"], input[type="number"], input[type="date"], select, textarea {
+    width: 100%; border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; font-family: inherit; font-size: 13px; color: var(--text);
+    background: #fff; transition: border .15s, box-shadow .15s;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+  }
+  label.field { display: block; font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 5px; }
+  .btn {
+    border: 1px solid var(--border); background: #fff; color: var(--text);
+    padding: 8px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; transition: all .15s; display: inline-flex; align-items: center; gap: 6px;
+    white-space: nowrap;
+  }
+  .btn:hover { background: #f8fafc; border-color: #cbd5e1; }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-success { background: var(--success); border-color: var(--success); color: #fff; }
+  .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  .pill-list {
+    display: flex; flex-direction: column; gap: 6px; min-height: 82px; max-height: 145px;
+    overflow-y: auto; border: 1px dashed #cbd5e1; border-radius: 9px; padding: 8px; background: #f8fafc;
+  }
+  .pill-item {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #fff; border: 1px solid var(--border); padding: 5px 9px;
+    border-radius: 7px; font-size: 12px;
+  }
+  .pill-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pill-del { border: none; background: transparent; color: var(--danger); cursor: pointer; font-weight: 700; margin-left: 8px; }
+  .chip-wrap { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .chip {
+    background: #eff6ff; color: #1d4ed8; font-size: 11.5px; font-weight: 600;
+    padding: 3px 9px; border-radius: 999px; border: 1px solid #bfdbfe;
+  }
+
+  .check-row { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; }
+  .check { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; color: #334155; }
+  .check input { width: auto; accent-color: var(--primary); }
+
+  .preview-bar {
+    margin-top: 12px; padding: 10px 14px; border-radius: 8px;
+    background: #0f172a; color: #93c5fd; font-family: "Cascadia Code", Consolas, monospace;
+    font-size: 12px; overflow-x: auto; white-space: nowrap;
+  }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; }
+  th {
+    text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em;
+    color: var(--muted); background: #f8fafc; padding: 10px 12px;
+    border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  td { padding: 9px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #f8fafc; }
+
+  .tag {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .tag-organize { background: var(--success-bg); color: var(--success); }
+  .tag-organize_version_upgrade { background: var(--info-bg); color: var(--info); }
+  .tag-quarantine_duplicate, .tag-skip_unmatched { background: var(--warning-bg); color: var(--warning); }
+  .tag-error { background: var(--danger-bg); color: var(--danger); }
+  .tag-skip_temp, .tag-skip_missing, .tag-skip_same_path { background: #f1f5f9; color: var(--muted); }
+  .mono { font-family: "Cascadia Code", Consolas, monospace; font-size: 11.5px; color: #334155; }
+
+  /* Stats */
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; box-shadow: var(--shadow);
+  }
+  .stat-num { font-size: 26px; font-weight: 800; color: var(--primary); line-height: 1.1; }
+  .stat-lbl { font-size: 12px; color: var(--muted); margin-top: 4px; font-weight: 500; }
+
+  /* Duplicate cards */
+  .dup-card {
+    border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+    background: #fff; margin-bottom: 10px; display: grid; gap: 10px;
+  }
+  .dup-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .dup-side { background: #f8fafc; border-radius: 8px; padding: 10px 12px; border: 1px solid var(--border); }
+  .dup-side strong { font-size: 11px; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 4px; }
+
+  /* Modal & Toast */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(15,23,42,.5);
+    display: none; place-items: center; z-index: 50; padding: 20px;
+  }
+  .modal-bg.open { display: grid; }
+  .modal {
+    background: #fff; border-radius: 14px; width: 100%; max-width: 540px;
+    box-shadow: 0 20px 50px rgba(15,23,42,.25); padding: 22px;
+  }
+  .modal h3 { font-size: 16px; margin-bottom: 6px; }
+  .modal p { font-size: 12.5px; color: var(--muted); margin-bottom: 12px; }
+  #toast {
+    position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
+    padding: 11px 16px; border-radius: 10px; font-size: 13px; font-weight: 500;
+    box-shadow: 0 10px 25px rgba(15,23,42,.25); opacity: 0; transform: translateY(12px);
+    transition: all .22s; pointer-events: none; z-index: 100; max-width: 420px;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+  .empty { text-align: center; color: var(--muted); padding: 30px 12px; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<aside>
+  <div class="brand">
+    <div class="brand-icon">F</div>
+    <div>
+      <h1>Smart Organizer</h1>
+      <span>100% Offline • Local Engine</span>
+    </div>
+  </div>
+  <nav>
+    <button class="active" data-tab="organize"><span class="nav-left">Organize & Route</span></button>
+    <button data-tab="search"><span class="nav-left">Search & Collect</span></button>
+    <button data-tab="unmatched"><span class="nav-left">Unmatched Files</span><span class="badge" id="badge-unmatched">0</span></button>
+    <button data-tab="review"><span class="nav-left">Quarantine Review</span><span class="badge warn" id="badge-reviews">0</span></button>
+    <button data-tab="settings"><span class="nav-left">Rules & Settings</span></button>
+    <button data-tab="activity"><span class="nav-left">Activity & Stats</span></button>
+  </nav>
+  <div class="sidebar-footer">
+    <div><span class="dot" id="watch-dot"></span><span id="watch-text">Auto-Watch: Stopped</span></div>
+    <div style="margin-top:6px;">Runs strictly on localhost • Zero cloud</div>
+  </div>
+</aside>
+
+<main>
+  <!-- ORGANIZE TAB -->
+  <section id="tab-organize" class="tab active">
+    <div class="page-header">
+      <div>
+        <h2>Organize & Smart Route</h2>
+        <p>Match existing target folders first, create folder lists from Excel, and route files in one go.</p>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="clearVisibleScreen()">Clear Screen</button>
+        <button class="btn" id="btn-watch-toggle" onclick="toggleWatch()">Start Auto-Watch</button>
+        <button class="btn" onclick="undoLast()">Undo Last Batch</button>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          Source Folders (Any Path)
+          <button class="btn btn-sm" onclick="addSource()">+ Browse</button>
+        </div>
+        <div class="pill-list" id="sources-list"></div>
+        <div style="display:flex; gap:6px; margin-top:8px;">
+          <input type="text" id="source-manual" placeholder="Or paste folder path (e.g. D:\Downloads)" />
+          <button class="btn btn-sm" onclick="addSourceManual()">Add</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          Target Folders (Same as Source OK!)
+          <div class="btn-row">
+            <button class="btn btn-sm" onclick="addTarget()">+ Browse</button>
+            <button class="btn btn-sm btn-primary" onclick="openModal('modal-folders')">Create / Excel List</button>
+          </div>
+        </div>
+        <div class="pill-list" id="targets-list"></div>
+        <div style="display:flex; gap:8px; margin-top:8px; align-items:center;">
+          <div style="flex:1;">
+            <select id="target-mode" onchange="saveConfig()">
+              <option value="smart_route">smart_route (match existing/listed folders first)</option>
+              <option value="primary_only">primary_only (all files to first target)</option>
+              <option value="mirror_to_all">mirror_to_all (copy to every target)</option>
+            </select>
+          </div>
+        </div>
+        <div id="existing-chips" class="chip-wrap" style="display:none;"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+          <button class="btn btn-sm" id="btn-toggle-memory" onclick="toggleSavedMemory()">Show Saved Memory (Hidden)</button>
+          <button class="btn btn-sm btn-danger" id="btn-clear-named" style="display:none;" onclick="clearSavedNamedFolders()">Clear Saved List</button>
+        </div>
+        <div id="chips-hint" style="font-size:11px; color:var(--muted); margin-top:4px;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        Folder Structure Steps (Configure in One Go)
+        <button class="btn btn-sm" onclick="applyPreset()">Preset: Name → FY → DocType</button>
+      </div>
+      <div class="grid-4">
+        <div><label class="field">Step 1</label><select id="lvl-0" onchange="saveHierarchy()"></select></div>
+        <div><label class="field">Step 2 (Type 1)</label><select id="lvl-1" onchange="saveHierarchy()"></select></div>
+        <div><label class="field">Step 3 (Type 2)</label><select id="lvl-2" onchange="saveHierarchy()"></select></div>
+        <div><label class="field">Step 4 (Optional)</label><select id="lvl-3" onchange="saveHierarchy()"></select></div>
+      </div>
+      <div class="preview-bar" id="hier-preview">Preview: loading...</div>
+      <div class="check-row">
+        <label class="check"><input type="checkbox" id="chk-prefer-existing" onchange="saveConfig()" /> Prefer already-existing target folders (nearby match first)</label>
+        <label class="check"><input type="checkbox" id="chk-hold-unmatched" onchange="saveConfig()" /> Hold unmatched files & ask me where to put them</label>
+        <label class="check"><input type="checkbox" id="chk-recursive" onchange="saveConfig()" /> Include subfolders</label>
+        <label class="check"><input type="checkbox" id="chk-classify" onchange="saveConfig()" /> Read document content & FY</label>
+        <label class="check"><input type="checkbox" id="chk-versions" onchange="saveConfig()" /> Archive older versions</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span id="org-summary">Preview or run organization</span>
+        <div class="btn-row">
+          <button class="btn" onclick="runOrganize(true)">Preview (Dry Run)</button>
+          <button class="btn btn-primary" onclick="runOrganize(false)">Organize Now</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Action</th><th>File</th><th>Category</th><th>FY</th><th>Destination</th><th>Details</th></tr></thead>
+          <tbody id="org-tbody"><tr><td colspan="6" class="empty">Click <b>Preview (Dry Run)</b> to safely inspect planned moves before touching any file.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEARCH TAB -->
+  <section id="tab-search" class="tab">
+    <div class="page-header">
+      <div><h2>Search & Collect</h2><p>Search 1,000+ files by filename or inside PDF/DOCX/TXT/CSV content (exact + nearby match) and collect them anywhere.</p></div>
+    </div>
+    <div class="card">
+      <div class="grid-4">
+        <div style="grid-column: span 2;"><label class="field">Keyword (e.g. Dholka)</label><input type="text" id="s-query" placeholder="Type client, town, or topic..." onkeydown="if(event.key==='Enter') runSearch()" /></div>
+        <div><label class="field">Extensions (optional)</label><input type="text" id="s-ext" placeholder=".pdf,.docx" /></div>
+        <div><label class="field">FY Filter (optional)</label><input type="text" id="s-fy" placeholder="FY 2025-26" /></div>
+      </div>
+      <div class="check-row" style="justify-content:space-between; align-items:center;">
+        <div class="btn-row">
+          <label class="check"><input type="checkbox" id="s-name" checked /> Filename</label>
+          <label class="check"><input type="checkbox" id="s-content" checked /> Inside Content</label>
+          <label class="check"><input type="checkbox" id="s-fuzzy" checked /> Nearby Fuzzy Match</label>
+          <label class="check"><input type="checkbox" id="s-rec" checked /> Subfolders</label>
+        </div>
+        <button class="btn btn-primary" onclick="runSearch()">Search Folders</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span id="search-count">Matches</span></div>
+      <div class="table-wrap" style="max-height:310px; overflow-y:auto;">
+        <table>
+          <thead><tr><th><input type="checkbox" id="s-check-all" onchange="toggleAllSearch(this.checked)" /></th><th>Match</th><th>Score</th><th>File</th><th>FY</th><th>Category</th><th>Modified</th><th>Snippet</th></tr></thead>
+          <tbody id="search-tbody"><tr><td colspan="8" class="empty">Run a search to find matching files.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Snatch / Collect Matches into Destination Path(s)</div>
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <input type="text" id="c-targets" placeholder="Destination path(s), comma-separated for multiple targets" />
+        <button class="btn" onclick="browseInto('c-targets')">+ Browse</button>
+      </div>
+      <div class="check-row">
+        <label class="check"><input type="checkbox" id="c-kw" checked /> Keyword Folder</label>
+        <label class="check"><input type="checkbox" id="c-fy" checked /> Financial Year</label>
+        <label class="check"><input type="checkbox" id="c-cat" /> Category</label>
+        <label class="check"><input type="checkbox" id="c-ts" /> Timestamp Prefix</label>
+        <label class="check"><input type="checkbox" id="c-copy" /> Copy Only (keep original)</label>
+        <select id="c-date" style="width:130px;">
+          <option value="month_day">Month / Day</option>
+          <option value="month">Month Only</option>
+          <option value="day_only">Day Only</option>
+          <option value="none">No Date Folder</option>
+        </select>
+      </div>
+      <div class="btn-row" style="margin-top:12px;">
+        <button class="btn" onclick="runCollect(true)">Preview Collect</button>
+        <button class="btn btn-primary" onclick="runCollect(false)">Collect Selected / All</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- UNMATCHED TAB -->
+  <section id="tab-unmatched" class="tab">
+    <div class="page-header">
+      <div><h2>Unmatched Files</h2><p>Files held because they did not match any existing or listed folder in your Target Path.</p></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="resolveUnmatched('single_folder')">Move to Single Folder...</button>
+        <button class="btn" onclick="openModal('modal-folders')">Upload Excel List & Re-Match</button>
+        <button class="btn" onclick="resolveUnmatched('rematch')">Re-Match Now</button>
+        <button class="btn" onclick="resolveUnmatched('openly')">Place Openly in Target Root</button>
+        <button class="btn" onclick="resolveUnmatched('standard_rules')">Use Standard Rules</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th><input type="checkbox" id="u-check-all" onchange="document.querySelectorAll('.u-chk').forEach(c=>c.checked=this.checked)" /></th><th>File Name</th><th>Suggested Type</th><th>FY</th><th>Current Path</th></tr></thead>
+          <tbody id="unmatched-tbody"><tr><td colspan="5" class="empty">No unmatched files waiting for your decision.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- REVIEW TAB -->
+  <section id="tab-review" class="tab">
+    <div class="page-header">
+      <div><h2>Quarantine Review</h2><p>Exact SHA-256 duplicates stay safely quarantined here. Nothing is deleted until you confirm.</p></div>
+      <button class="btn" onclick="loadReviews()">Refresh</button>
+    </div>
+    <div id="reviews-container"><div class="card empty">No quarantined duplicates pending review.</div></div>
+  </section>
+
+  <!-- SETTINGS TAB -->
+  <section id="tab-settings" class="tab">
+    <div class="page-header">
+      <div><h2>Categories & Settings</h2><p>Saved permanently in config.json and reused automatically across sessions.</p></div>
+      <button class="btn" onclick="rebuildIndex()">Rebuild Target Index</button>
+    </div>
+    <div class="card">
+      <div class="grid-4">
+        <div><label class="field">FY Start Month (4 = Indian Apr–Mar)</label><input type="number" id="set-fy" min="1" max="12" /></div>
+        <div><label class="field">Date Folder Depth</label>
+          <select id="set-datefmt">
+            <option value="month_day">month_day</option>
+            <option value="month">month</option>
+            <option value="day_only">day_only</option>
+          </select>
+        </div>
+        <div><label class="field">Prefix Timestamp on Filenames</label>
+          <select id="set-prefix">
+            <option value="false">No</option>
+            <option value="true">Yes</option>
+          </select>
+        </div>
+        <div style="display:flex; align-items:end;">
+          <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="saveSettings()">Save Settings</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">
+        Custom Keyword → Folder Rules (Highest Priority)
+        <button class="btn btn-sm" id="btn-toggle-rules" onclick="toggleRulesVisibility()">Reveal Saved Rules</button>
+      </div>
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <input type="text" id="kw-key" placeholder="If filename contains (e.g. ClientABC)" />
+        <input type="text" id="kw-val" placeholder="Route to folder (e.g. Client ABC)" />
+        <button class="btn btn-primary" onclick="addKeywordRule()">Add Rule</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Keyword</th><th>Target Folder</th><th style="width:90px;">Action</th></tr></thead>
+          <tbody id="rules-tbody"><tr><td colspan="3" class="empty">Hidden for privacy. Click <b>Reveal Saved Rules</b> to view or delete.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACTIVITY TAB -->
+  <section id="tab-activity" class="tab">
+    <div class="page-header">
+      <div><h2>Activity & Stats</h2><p>Local SQLite index health and reversible action audit log.</p></div>
+      <button class="btn" onclick="loadState()">Refresh</button>
+    </div>
+    <div class="grid-5" style="margin-bottom:16px;" id="stats-cards"></div>
+    <div class="card">
+      <div class="card-title">
+        Recent Audit Log
+        <button class="btn btn-sm" id="btn-toggle-audit" onclick="toggleAuditVisibility()">Reveal History</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Timestamp</th><th>Action</th><th>Source</th><th>Destination</th><th>Status</th></tr></thead>
+          <tbody id="audit-tbody"><tr><td colspan="5" class="empty">Hidden for privacy. Click <b>Reveal History</b> to view past actions.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- CREATE / EXCEL UPLOAD MODAL -->
+<div class="modal-bg" id="modal-folders">
+  <div class="modal">
+    <h3>Create Multiple Folders in One Go</h3>
+    <p>Upload an Excel (<b>.xlsx</b>), CSV, or TXT file (reads Column A automatically), or paste folder names below. All folders will be saved and reused for future runs.</p>
+    <div style="margin-bottom:10px;">
+      <input type="file" id="excel-file" accept=".xlsx,.csv,.tsv,.txt" />
+    </div>
+    <label class="field">Folder names (one per line or comma-separated)</label>
+    <textarea id="bulk-names" rows="7" placeholder="Dholka&#10;GST Returns&#10;Audit Reports&#10;Rent Bills"></textarea>
+    <div class="btn-row" style="justify-content:flex-end; margin-top:14px;">
+      <button class="btn" onclick="closeModal('modal-folders')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitCreateFolders()">Create Folders & Enable Smart Route</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const HIER_OPTIONS = [
+  ["none", "None (skip)"],
+  ["named_folder", "Name (from list)"],
+  ["financial_year", "Financial Year (FY 2026-27)"],
+  ["document_type", "Document Type (Category)"],
+  ["calendar_year", "Calendar Year (2026)"],
+  ["month", "Month (2026-12 Dec)"],
+  ["date", "Date (2026-12-19)"],
+  ["extension", "File Extension (PDF/XLSX)"]
+];
+
+let APP_CFG = null;
+let SEARCH_RESULTS = [];
+let SHOW_MEMORY = false;
+let SHOW_RULES = false;
+let SHOW_AUDIT = false;
+let LAST_STATE = null;
+let SESSION_SOURCES = [];
+let SESSION_TARGETS = [];
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window._t);
+  window._t = setTimeout(() => el.classList.remove("show"), 3600);
+}
+function fmtBytes(b) {
+  if (b < 1024) return b + " B";
+  if (b < 1048576) return (b / 1024).toFixed(1) + " KB";
+  return (b / 1048576).toFixed(2) + " MB";
+}
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+async function api(url, body) {
+  const opts = body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {};
+  const res = await fetch(url, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
+
+// Navigation
+document.querySelectorAll("nav button").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+    if (btn.dataset.tab === "review") loadReviews();
+    if (btn.dataset.tab === "unmatched") loadUnmatched();
+    if (btn.dataset.tab === "activity") loadState();
+  };
+});
+
+function openModal(id) {
+  if (id === "modal-folders") {
+    // Always open blank unless user explicitly revealed saved memory
+    document.getElementById("bulk-names").value = (SHOW_MEMORY && APP_CFG) ? (APP_CFG.named_folders || []).join("\n") : "";
+  }
+  document.getElementById(id).classList.add("open");
+}
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+function initHierarchySelects() {
+  for (let i = 0; i < 4; i++) {
+    const sel = document.getElementById("lvl-" + i);
+    sel.innerHTML = HIER_OPTIONS.map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
+  }
+}
+
+async function loadState() {
+  const data = await api("/api/state");
+  LAST_STATE = data;
+  APP_CFG = data.config;
+
+  // CLEAN BLANK PRIVACY FACE: only display folders explicitly added in THIS browser session
+  // (Python backend still silently keeps all saved memory & existing folders for matching!)
+  renderList("sources-list", SESSION_SOURCES, "removeSource");
+  renderList("targets-list", SESSION_TARGETS, "removeTarget");
+  document.getElementById("target-mode").value = APP_CFG.target_mode || "smart_route";
+  document.getElementById("chk-prefer-existing").checked = !!APP_CFG.prefer_existing_target_folders;
+  document.getElementById("chk-hold-unmatched").checked = !!APP_CFG.hold_unmatched_for_decision;
+  document.getElementById("chk-recursive").checked = !!APP_CFG.recursive_scan;
+  document.getElementById("chk-classify").checked = !!APP_CFG.detect_content_categories;
+  document.getElementById("chk-versions").checked = !!APP_CFG.detect_version_upgrades;
+
+  // Saved memory chips are HIDDEN by default for a clean, private front face
+  renderMemoryChips();
+
+  // Hierarchy builder (generic privacy-safe preview — never reveals your private disk path)
+  const lvls = [...(APP_CFG.hierarchy_levels || []), "none", "none", "none", "none"];
+  for (let i = 0; i < 4; i++) document.getElementById("lvl-" + i).value = lvls[i] || "none";
+  updateGenericPreview();
+
+  // Watcher badge
+  const dot = document.getElementById("watch-dot");
+  dot.classList.toggle("on", data.watcher_active);
+  document.getElementById("watch-text").textContent = data.watcher_active ? "Auto-Watch: Active" : "Auto-Watch: Stopped";
+  document.getElementById("btn-watch-toggle").textContent = data.watcher_active ? "Stop Auto-Watch" : "Start Auto-Watch";
+
+  // Badges
+  document.getElementById("badge-reviews").textContent = data.stats.pending_reviews || 0;
+  document.getElementById("badge-unmatched").textContent = data.unmatched_count || 0;
+
+  // Settings
+  document.getElementById("set-fy").value = APP_CFG.fy_start_month;
+  document.getElementById("set-datefmt").value = APP_CFG.date_folder_format;
+  document.getElementById("set-prefix").value = String(!!APP_CFG.prefix_timestamp_on_name);
+  renderRulesTable();
+
+  // Stats cards
+  const statsMap = [
+    ["indexed_files", "Indexed Files"],
+    ["organized_active", "Organized"],
+    ["duplicates_quarantined", "Quarantined Dupes"],
+    ["pending_reviews", "Pending Reviews"],
+    ["reverted_actions", "Undone Actions"]
+  ];
+  document.getElementById("stats-cards").innerHTML = statsMap
+    .map(([k, lbl]) => `<div class="stat-card"><div class="stat-num">${data.stats[k] ?? 0}</div><div class="stat-lbl">${lbl}</div></div>`).join("");
+
+  renderAuditTable();
+}
+
+function updateGenericPreview() {
+  const sampleMap = {
+    named_folder: "MatchedFolder",
+    financial_year: "FY 2026-27",
+    document_type: "Tax & GST",
+    calendar_year: "2026",
+    month: "2026-12 (Dec)",
+    date: "2026-12-19",
+    extension: "PDF"
+  };
+  const segs = [0,1,2,3].map(i => document.getElementById("lvl-" + i).value).filter(v => v && v !== "none").map(v => sampleMap[v] || v);
+  const path = segs.length ? `<Target>\\${segs.join("\\")}\\invoice.pdf` : `<Target>\\FY 2026-27\\Tax & GST\\2026-12 (Dec)\\invoice.pdf`;
+  document.getElementById("hier-preview").textContent = "Structure Preview: " + path;
+}
+
+function renderMemoryChips() {
+  const chips = document.getElementById("existing-chips");
+  const hint = document.getElementById("chips-hint");
+  const clearBtn = document.getElementById("btn-clear-named");
+  const toggleBtn = document.getElementById("btn-toggle-memory");
+  const saved = (APP_CFG && APP_CFG.named_folders) ? APP_CFG.named_folders : [];
+  const existing = (LAST_STATE && LAST_STATE.existing_target_folders ? LAST_STATE.existing_target_folders : []).filter(n => !saved.includes(n));
+
+  if (!SHOW_MEMORY) {
+    chips.style.display = "none";
+    clearBtn.style.display = "none";
+    toggleBtn.textContent = "Show Saved Memory (Hidden)";
+    hint.textContent = "Clean privacy view active — previous folders are hidden here but used silently by Python during matching.";
+    return;
+  }
+
+  chips.style.display = "flex";
+  toggleBtn.textContent = "Hide Saved Memory";
+  const savedHtml = saved.map(n => `<span class="chip">${esc(n)} <button onclick="removeSavedFolder('${esc(n).replace(/'/g,"\\'")}')" style="border:none;background:transparent;color:#dc2626;cursor:pointer;font-weight:700;margin-left:3px;">✕</button></span>`).join("");
+  const existHtml = (APP_CFG && APP_CFG.prefer_existing_target_folders)
+    ? existing.slice(0, 14).map(n => `<span class="chip" style="background:#f1f5f9;color:#475569;border-color:#cbd5e1;" title="Existing folder already on disk">${esc(n)}</span>`).join("")
+    : "";
+  chips.innerHTML = savedHtml + existHtml || `<span style="font-size:11.5px;color:var(--muted);">No saved folder names in memory.</span>`;
+  clearBtn.style.display = saved.length ? "inline-flex" : "none";
+  hint.textContent = `Blue = saved list (${saved.length}) • Gray = existing folders on disk (${existing.length})`;
+}
+
+function toggleSavedMemory() {
+  SHOW_MEMORY = !SHOW_MEMORY;
+  renderMemoryChips();
+}
+
+function renderRulesTable() {
+  const rBody = document.getElementById("rules-tbody");
+  const btn = document.getElementById("btn-toggle-rules");
+  if (!SHOW_RULES) {
+    btn.textContent = "Reveal Saved Rules";
+    rBody.innerHTML = `<tr><td colspan="3" class="empty">Hidden for privacy. Click <b>Reveal Saved Rules</b> to view or delete.</td></tr>`;
+    return;
+  }
+  btn.textContent = "Hide Saved Rules";
+  const entries = Object.entries((APP_CFG && APP_CFG.name_keywords) || {});
+  rBody.innerHTML = entries.length
+    ? entries.map(([k, v]) => `<tr><td><b>${esc(k)}</b></td><td>${esc(v)}</td><td><button class="btn btn-sm btn-danger" onclick="delRule('${esc(k)}')">Delete</button></td></tr>`).join("")
+    : `<tr><td colspan="3" class="empty">No custom keyword overrides yet.</td></tr>`;
+}
+
+function toggleRulesVisibility() {
+  SHOW_RULES = !SHOW_RULES;
+  renderRulesTable();
+}
+
+function renderAuditTable() {
+  const aBody = document.getElementById("audit-tbody");
+  const btn = document.getElementById("btn-toggle-audit");
+  if (!SHOW_AUDIT) {
+    btn.textContent = "Reveal History";
+    aBody.innerHTML = `<tr><td colspan="5" class="empty">Hidden for privacy. Click <b>Reveal History</b> to view past actions.</td></tr>`;
+    return;
+  }
+  btn.textContent = "Hide History";
+  const actions = (LAST_STATE && LAST_STATE.recent_actions) || [];
+  aBody.innerHTML = actions.length
+    ? actions.map(r => `<tr><td class="mono">${esc(r.timestamp)}</td><td><span class="tag tag-${esc(r.action)}">${esc(r.action)}</span></td><td class="mono">${esc(r.source)}</td><td class="mono">${esc(r.destination)}</td><td>${r.reverted ? "REVERTED" : "ACTIVE"}</td></tr>`).join("")
+    : `<tr><td colspan="5" class="empty">No actions recorded yet.</td></tr>`;
+}
+
+function toggleAuditVisibility() {
+  SHOW_AUDIT = !SHOW_AUDIT;
+  renderAuditTable();
+}
+
+function clearVisibleScreen() {
+  SESSION_SOURCES = [];
+  SESSION_TARGETS = [];
+  SHOW_MEMORY = false;
+  SHOW_RULES = false;
+  SHOW_AUDIT = false;
+  document.getElementById("org-tbody").innerHTML = `<tr><td colspan="6" class="empty">Screen cleared. Select folders to preview or organize.</td></tr>`;
+  document.getElementById("org-summary").textContent = "Preview or run organization";
+  document.getElementById("search-tbody").innerHTML = `<tr><td colspan="8" class="empty">Run a search to find matching files.</td></tr>`;
+  document.getElementById("c-targets").value = "";
+  renderList("sources-list", SESSION_SOURCES, "removeSource");
+  renderList("targets-list", SESSION_TARGETS, "removeTarget");
+  renderMemoryChips();
+  renderRulesTable();
+  renderAuditTable();
+  toast("Screen cleared — backend memory remains active silently.");
+}
+
+function renderList(elId, arr, fnName) {
+  const el = document.getElementById(elId);
+  el.innerHTML = arr.length
+    ? arr.map((p, i) => `<div class="pill-item"><span title="${esc(p)}">${esc(p)}</span><button class="pill-del" onclick="${fnName}(${i})">✕</button></div>`).join("")
+    : `<div class="empty" style="padding:14px;">No folders selected</div>`;
+}
+
+async function addSource() {
+  const res = await api("/api/pick-folder", { title: "Select Source Folder" });
+  if (!res.path) return;
+  if (!SESSION_SOURCES.includes(res.path)) SESSION_SOURCES.push(res.path);
+  await api("/api/config", { source_folders: SESSION_SOURCES });
+  loadState(); toast("Added source folder.");
+}
+async function addSourceManual() {
+  const val = document.getElementById("source-manual").value.trim();
+  if (!val) return;
+  if (!SESSION_SOURCES.includes(val)) SESSION_SOURCES.push(val);
+  document.getElementById("source-manual").value = "";
+  await api("/api/config", { source_folders: SESSION_SOURCES });
+  loadState(); toast("Added source folder.");
+}
+async function removeSource(i) {
+  SESSION_SOURCES.splice(i, 1);
+  await api("/api/config", { source_folders: SESSION_SOURCES }); loadState();
+}
+async function addTarget() {
+  const res = await api("/api/pick-folder", { title: "Select Target Folder" });
+  if (!res.path) return;
+  if (!SESSION_TARGETS.includes(res.path)) SESSION_TARGETS.push(res.path);
+  await api("/api/config", { target_folders: SESSION_TARGETS });
+  loadState(); toast("Added target folder.");
+}
+async function removeTarget(i) {
+  SESSION_TARGETS.splice(i, 1);
+  await api("/api/config", { target_folders: SESSION_TARGETS }); loadState();
+}
+async function removeSavedFolder(name) {
+  const arr = (APP_CFG.named_folders || []).filter(n => n !== name);
+  await api("/api/config", { named_folders: arr });
+  loadState(); toast(`Removed '${name}' from saved list.`);
+}
+async function clearSavedNamedFolders() {
+  if (!confirm("Clear all saved folder names from your list?")) return;
+  await api("/api/config", { named_folders: [] });
+  loadState(); toast("Saved folder list cleared.");
+}
+async function browseInto(inputId) {
+  const res = await api("/api/pick-folder", { title: "Select Destination Folder" });
+  if (!res.path) return;
+  const cur = document.getElementById(inputId).value.trim();
+  const parts = cur ? cur.split(",").map(s => s.trim()).filter(Boolean) : [];
+  if (!parts.includes(res.path)) parts.push(res.path);
+  document.getElementById(inputId).value = parts.join(", ");
+}
+
+async function saveConfig() {
+  await api("/api/config", {
+    target_mode: document.getElementById("target-mode").value,
+    prefer_existing_target_folders: document.getElementById("chk-prefer-existing").checked,
+    hold_unmatched_for_decision: document.getElementById("chk-hold-unmatched").checked,
+    recursive_scan: document.getElementById("chk-recursive").checked,
+    detect_content_categories: document.getElementById("chk-classify").checked,
+    detect_version_upgrades: document.getElementById("chk-versions").checked
+  });
+  loadState(); toast("Configuration saved.");
+}
+async function saveHierarchy() {
+  const levels = [0,1,2,3].map(i => document.getElementById("lvl-" + i).value).filter(v => v && v !== "none");
+  await api("/api/config", { hierarchy_levels: levels });
+  updateGenericPreview();
+  toast("Folder steps saved.");
+}
+async function applyPreset() {
+  ["named_folder", "financial_year", "document_type", "none"].forEach((v, i) => document.getElementById("lvl-" + i).value = v);
+  await api("/api/config", { target_mode: "smart_route", hierarchy_levels: ["named_folder", "financial_year", "document_type"] });
+  loadState(); toast("Preset applied: Name → FY → Document Type");
+}
+
+async function submitCreateFolders() {
+  const fileInput = document.getElementById("excel-file");
+  const namesText = document.getElementById("bulk-names").value;
+  let file_b64 = null, file_name = null;
+  if (fileInput.files.length > 0) {
+    const f = fileInput.files[0];
+    file_name = f.name;
+    file_b64 = await new Promise(resolve => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(",")[1]);
+      reader.readAsDataURL(f);
+    });
+  }
+  try {
+    const res = await api("/api/create-folders", { names_text: namesText, file_b64, file_name });
+    closeModal("modal-folders");
+    fileInput.value = "";
+    toast(`Created/verified ${res.created.length} folder(s) & enabled smart_route.`);
+    loadState();
+  } catch (e) { toast("Error: " + e.message); }
+}
+
+async function runOrganize(dryRun) {
+  toast(dryRun ? "Running dry-run preview..." : "Organizing files...");
+  try {
+    const res = await api("/api/organize", { dry_run: dryRun });
+    const s = res.summary;
+    document.getElementById("org-summary").textContent =
+      `[${dryRun ? "DRY RUN" : "DONE"}] Organized: ${s.organized} | Upgraded: ${s.upgraded} | Quarantined: ${s.quarantined} | Unmatched: ${s.unmatched} | Skipped: ${s.skipped}`;
+    const tb = document.getElementById("org-tbody");
+    tb.innerHTML = res.results.length
+      ? res.results.map(r => `<tr>
+          <td><span class="tag tag-${esc(r.action)}">${esc(dryRun ? "DRY: " + r.action : r.action)}</span></td>
+          <td><b>${esc(r.filename)}</b></td><td>${esc(r.category || "-")}</td><td>${esc(r.financial_year || "-")}</td>
+          <td class="mono">${esc(r.destination)}</td><td>${esc(r.reason)}</td></tr>`).join("")
+      : `<tr><td colspan="6" class="empty">No files found to process.</td></tr>`;
+    loadState();
+    if (!dryRun && s.unmatched > 0) {
+      toast(`${s.unmatched} unmatched file(s) held. Open 'Unmatched Files' tab to decide.`);
+    } else if (!dryRun && s.quarantined > 0) {
+      toast(`${s.quarantined} duplicate(s) moved to Quarantine Review.`);
+    } else {
+      toast(dryRun ? "Preview complete — zero files moved." : "Organization complete!");
+    }
+  } catch (e) { toast("Error: " + e.message); }
+}
+
+async function runSearch() {
+  const query = document.getElementById("s-query").value.trim();
+  if (!query) { toast("Enter a search keyword first."); return; }
+  toast(`Searching for "${query}"...`);
+  try {
+    const res = await api("/api/search", {
+      query,
+      extensions: document.getElementById("s-ext").value,
+      fy_filter: document.getElementById("s-fy").value,
+      search_filename: document.getElementById("s-name").checked,
+      search_content: document.getElementById("s-content").checked,
+      fuzzy: document.getElementById("s-fuzzy").checked,
+      recursive: document.getElementById("s-rec").checked
+    });
+    SEARCH_RESULTS = res.matches;
+    document.getElementById("search-count").textContent = `${res.matches.length} Match(es) for "${query}"`;
+    const tb = document.getElementById("search-tbody");
+    tb.innerHTML = res.matches.length
+      ? res.matches.map(m => `<tr>
+          <td><input type="checkbox" class="s-chk" value="${m.idx}" /></td>
+          <td><span class="tag tag-organize">${esc(m.match_type)}</span></td>
+          <td><b>${Math.round(m.score * 100)}%</b></td>
+          <td><a href="#" onclick="openFile('${esc(m.path).replace(/\\/g,'\\\\')}');return false;">${esc(m.filename)}</a></td>
+          <td>${esc(m.financial_year)}</td><td>${esc(m.category)}</td>
+          <td class="mono">${esc(m.modified_at)}</td><td>${esc(m.snippet)}</td></tr>`).join("")
+      : `<tr><td colspan="8" class="empty">No matching files found.</td></tr>`;
+    toast(`Found ${res.matches.length} match(es).`);
+  } catch (e) { toast("Error: " + e.message); }
+}
+function toggleAllSearch(chk) { document.querySelectorAll(".s-chk").forEach(c => c.checked = chk); }
+
+async function runCollect(dryRun) {
+  const indices = [...document.querySelectorAll(".s-chk:checked")].map(c => Number(c.value));
+  const targets = document.getElementById("c-targets").value.trim();
+  try {
+    const res = await api("/api/collect", {
+      indices, targets, dry_run: dryRun,
+      query_label: document.getElementById("s-query").value.trim() || "Search_Results",
+      group_by_keyword: document.getElementById("c-kw").checked,
+      include_fy: document.getElementById("c-fy").checked,
+      include_category: document.getElementById("c-cat").checked,
+      prefix_timestamp: document.getElementById("c-ts").checked,
+      copy_only: document.getElementById("c-copy").checked,
+      date_folder_format: document.getElementById("c-date").value
+    });
+    toast(`${dryRun ? "Dry run" : "Collected"}: ${res.outcomes.length} item(s).`);
+    loadState();
+  } catch (e) { toast("Error: " + e.message); }
+}
+
+async function loadUnmatched() {
+  const res = await api("/api/unmatched");
+  const tb = document.getElementById("unmatched-tbody");
+  tb.innerHTML = res.unmatched.length
+    ? res.unmatched.map(u => `<tr>
+        <td><input type="checkbox" class="u-chk" value="${esc(u.source)}" /></td>
+        <td><b>${esc(u.filename)}</b></td><td>${esc(u.category || "-")}</td><td>${esc(u.financial_year || "-")}</td>
+        <td class="mono">${esc(u.source)}</td></tr>`).join("")
+    : `<tr><td colspan="5" class="empty">No unmatched files waiting for your decision.</td></tr>`;
+}
+
+async function resolveUnmatched(action) {
+  const sources = [...document.querySelectorAll(".u-chk:checked")].map(c => c.value);
+  let folder_name = "";
+  if (action === "single_folder") {
+    folder_name = prompt("Enter the folder name to create inside Target Path:");
+    if (!folder_name) return;
+  }
+  try {
+    const res = await api("/api/unmatched/resolve", { action, sources, folder_name });
+    toast(`Moved ${res.moved} file(s). Remaining unmatched: ${res.remaining}`);
+    loadUnmatched(); loadState();
+  } catch (e) { toast("Error: " + e.message); }
+}
+
+async function loadReviews() {
+  const res = await api("/api/reviews");
+  const box = document.getElementById("reviews-container");
+  if (!res.reviews.length) {
+    box.innerHTML = `<div class="card empty">No quarantined duplicates pending review.</div>`;
+    return;
+  }
+  box.innerHTML = res.reviews.map(r => `<div class="dup-card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <b>Duplicate Review #${r.review_id} • ${esc(r.category)} • ${esc(r.financial_year)} • ${fmtBytes(r.file_size)}</b>
+      <span class="mono">SHA-256: ${esc(r.sha256)}...</span>
+    </div>
+    <div class="dup-cols">
+      <div class="dup-side"><strong>Quarantined Copy (${esc(r.q_mtime)})</strong><div class="mono">${esc(r.quarantined_path)}</div>
+        <button class="btn btn-sm" style="margin-top:6px;" onclick="openFile('${esc(r.quarantined_path).replace(/\\/g,'\\\\')}')">Open File</button></div>
+      <div class="dup-side"><strong>Existing Original (${esc(r.o_mtime)})</strong><div class="mono">${esc(r.existing_original_path)}</div>
+        <button class="btn btn-sm" style="margin-top:6px;" onclick="openFile('${esc(r.existing_original_path).replace(/\\/g,'\\\\')}')">Open File</button></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-danger btn-sm" onclick="decideReview(${r.review_id}, 'keep_original_delete_dup')">Keep Original & DELETE Duplicate</button>
+      <button class="btn btn-primary btn-sm" onclick="decideReview(${r.review_id}, 'promote_dup_as_original')">Make Duplicate the Original</button>
+      <button class="btn btn-success btn-sm" onclick="decideReview(${r.review_id}, 'keep_both')">Keep Both Copies</button>
+    </div>
+  </div>`).join("");
+}
+
+async function decideReview(id, decision) {
+  if (!confirm("Confirm this duplicate review decision?")) return;
+  try {
+    const res = await api("/api/review/decide", { review_id: id, decision });
+    toast(res.message); loadReviews(); loadState();
+  } catch (e) { toast("Error: " + e.message); }
+}
+
+async function openFile(p) {
+  try { await api("/api/open-file", { path: p }); } catch (e) { toast("Error: " + e.message); }
+}
+async function toggleWatch() {
+  const res = await api("/api/watch/toggle", {});
+  toast(res.watcher_active ? "Auto-Watch started." : "Auto-Watch stopped.");
+  loadState();
+}
+async function undoLast() {
+  if (!confirm("Revert all moves from the last batch?")) return;
+  const res = await api("/api/undo", {});
+  toast(res.batch_id ? `Undid batch ${res.batch_id}: ${res.reverted} file(s) restored.` : "No reversible batch found.");
+  loadState();
+}
+async function rebuildIndex() {
+  const res = await api("/api/index", {});
+  toast(`Indexed ${res.indexed} existing file(s).`); loadState();
+}
+async function saveSettings() {
+  await api("/api/config", {
+    fy_start_month: Number(document.getElementById("set-fy").value),
+    date_folder_format: document.getElementById("set-datefmt").value,
+    prefix_timestamp_on_name: document.getElementById("set-prefix").value === "true"
+  });
+  toast("Settings saved."); loadState();
+}
+async function addKeywordRule() {
+  const k = document.getElementById("kw-key").value.trim();
+  const v = document.getElementById("kw-val").value.trim();
+  if (!k || !v) return;
+  const map = { ...(APP_CFG.name_keywords || {}), [k]: v };
+  await api("/api/config", { name_keywords: map });
+  document.getElementById("kw-key").value = ""; document.getElementById("kw-val").value = "";
+  loadState(); toast(`Saved rule: '${k}' → '${v}'`);
+}
+async function delRule(k) {
+  const map = { ...(APP_CFG.name_keywords || {}) }; delete map[k];
+  await api("/api/config", { name_keywords: map }); loadState();
+}
+
+initHierarchySelects();
+loadState();
+</script>
+</body>
+</html>
